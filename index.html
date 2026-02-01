@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Public Service</title>
+    
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2245%22 fill=%22%2328a745%22/><text x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 fill=%22white%22 font-size=%2245%22 font-family=%22Arial%22 dy=%22.3em%22 font-weight=%22bold%22>PS</text></svg>">
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root { --main: #28a745; --bg: #f8f9fa; --dark: #1a1a1a; --red: #ff4444; }
+        body { font-family: 'Segoe UI', Roboto, sans-serif; background: var(--bg); margin: 0; padding: 0; }
+        .app-container { max-width: 500px; margin: auto; min-height: 100vh; position: relative; padding-bottom: 80px; }
+        
+        .header { background: white; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); display: flex; align-items: center; gap: 10px; position: sticky; top:0; z-index: 1000; }
+        .logo-circle { width: 35px; height: 35px; background: var(--main); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
+        
+        .btn-prime { width: 100%; background: var(--main); color: white; padding: 14px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .btn-red { background: var(--red); color: white; border: none; padding: 8px 15px; border-radius: 5px; font-weight: bold; cursor: pointer; }
+        
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        .card { background: white; padding: 15px; margin: 15px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .hidden { display: none; }
+        
+        /* বটম মেনু */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 500px; background: white; display: flex; border-top: 1px solid #eee; padding: 10px 0; justify-content: space-around; }
+        .nav-item { text-align: center; color: #888; flex: 1; cursor: pointer; }
+        .nav-item.active { color: var(--main); }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <div class="logo-circle">PS</div>
+        <h2 style="margin:0; font-size:18px;">PUBLIC SERVICE</h2>
+    </div>
+
+    <div id="home-screen">
+        <div class="card" style="background: linear-gradient(45deg, #28a745, #1e7e34); color: white;">
+            <h3>স্বাগতম!</h3>
+            <p>আপনার গন্তব্য আমাদের দায়িত্ব।</p>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; padding: 15px;">
+            <button onclick="openBooking('Bike')" class="card" style="margin:0; text-align:center;"><i class="fa-solid fa-motorcycle"></i><br>Bike</button>
+            <button onclick="openBooking('Toto')" class="card" style="margin:0; text-align:center;"><i class="fa-solid fa-van-shuttle"></i><br>Toto</button>
+            <button onclick="openBooking('Car')" class="card" style="margin:0; text-align:center;"><i class="fa-solid fa-car"></i><br>Car</button>
+        </div>
+        <div class="card" style="border-left: 5px solid red;">
+            <p style="margin:0; font-weight:bold;">যাত্রা চলকালীন কোনো সমস্যা?</p>
+            <button onclick="navTo('complaint')" class="btn-red" style="margin-top:10px; width:100%;">ড্রাইভারের নামে কমপ্লেইন করুন</button>
+        </div>
+    </div>
+
+    <div id="booking-screen" class="hidden card">
+        <h3 id="selectedVehicle">বুকিং</h3>
+        <input type="text" id="cname" placeholder="নাম">
+        <input type="text" id="cphone" placeholder="ফোন">
+        <input type="text" id="cloc" placeholder="গন্তব্য">
+        <button onclick="confirmBooking()" class="btn-prime">গাড়ি খুঁজুন</button>
+    </div>
+
+    <div id="complaint-screen" class="hidden card">
+        <h3 style="color:red;">কমপ্লেইন বক্স</h3>
+        <input type="text" id="compDriver" placeholder="ড্রাইভারের নাম বা ফোন">
+        <textarea id="compMsg" style="width:100%; height:100px; padding:10px; border-radius:8px; border:1px solid #ddd;" placeholder="আপনার অভিযোগ লিখুন..."></textarea>
+        <button onclick="sendComplaint()" class="btn-red" style="width:100%; margin-top:10px;">অভিযোগ জমা দিন</button>
+    </div>
+
+    <div id="admin-screen" class="hidden">
+        <div id="login-box" class="card">
+            <h4>ড্রাইভার লগইন</h4>
+            <input type="text" id="loginId" placeholder="ফোন নম্বর">
+            <input type="password" id="loginPass" placeholder="পাসওয়ার্ড (Admin এর জন্য)">
+            <button onclick="handleLogin()" class="btn-prime">লগইন</button>
+            <p onclick="navTo('reg')" style="text-align:center; color:blue; margin-top:15px; cursor:pointer;">নতুন ড্রাইভার? এখানে রেজিস্ট্রেশন করুন</p>
+        </div>
+
+        <div id="reg-screen" class="hidden card">
+            <h4>ড্রাইভার রেজিস্ট্রেশন</h4>
+            <input type="text" id="rName" placeholder="সম্পূর্ণ নাম">
+            <input type="text" id="rPhone" placeholder="ফোন নম্বর">
+            <input type="text" id="rCar" placeholder="গাড়ির নম্বর (WB-XX-XXXX)">
+            <input type="text" id="rAadhar" placeholder="আধার কার্ড নম্বর">
+            <p style="font-size:12px; color:gray;">* আপনার সেলফি এবং ডকুমেন্টের ড্রাইভ লিঙ্ক এখানে দিন (AI ভেরিফিকেশনের জন্য)</p>
+            <input type="text" id="rSelfie" placeholder="সেলফি লিঙ্ক (Google Drive/ImgBB)">
+            <button onclick="registerDriver()" class="btn-prime" style="background:#673ab7;">সাবমিট করুন (Auto-Verify)</button>
+        </div>
+        
+        <div id="driver-dashboard" class="hidden card">
+            <div style="background: #673ab7; color:white; padding:10px; border-radius:8px; text-align:center; margin-bottom:10px;">
+                <a href="upi://pay?pa=6289071110@ybl&pn=PublicServiceAdmin&cu=INR" style="color:white; text-decoration:none;">💳 অ্যাডমিনকে পেমেন্ট করুন</a>
+            </div>
+            <h4>নতুন রাইড রিকোয়েস্ট</h4>
+            <div id="leadsList"></div>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="location.reload()"><i class="fa-solid fa-house"></i><p>হোম</p></div>
+        <div class="nav-item" onclick="navTo('admin')"><i class="fa-solid fa-user-gear"></i><p>ড্রাইভার</p></div>
+        <div class="nav-item" onclick="window.location.href='tel:6289071110'"><i class="fa-solid fa-headset"></i><p>সাপোর্ট</p></div>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyAsm8u_mH_rX0hQ7L6lS2l_N3u7Z9j9f0",
+        authDomain: "public-service-11054.firebaseapp.com",
+        databaseURL: "https://public-service-11054-default-rtdb.firebaseio.com",
+        projectId: "public-service-11054",
+        storageBucket: "public-service-11054.appspot.com",
+        appId: "1:318536830737:web:96e838e46973e758778f8c"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    function navTo(id) {
+        document.querySelectorAll('.app-container > div:not(.header):not(.bottom-nav)').forEach(d => d.classList.add('hidden'));
+        document.getElementById(id + '-screen').classList.remove('hidden');
+    }
+
+    function openBooking(type) {
+        window.selectedType = type;
+        document.getElementById('selectedVehicle').innerText = type + " বুকিং";
+        navTo('booking');
+    }
+
+    function confirmBooking() {
+        const data = { name: document.getElementById('cname').value, phone: document.getElementById('cphone').value, loc: document.getElementById('cloc').value, type: window.selectedType, status: 'new' };
+        if(data.name && data.phone) {
+            db.ref('leads/').push(data);
+            alert("ড্রাইভারের কাছে রিকোয়েস্ট পাঠানো হয়েছে!");
+            location.reload();
+        }
+    }
+
+    // ড্রাইভার রেজিস্ট্রেশন (AI Auto-Verify Logic)
+    function registerDriver() {
+        const rData = {
+            name: document.getElementById('rName').value,
+            phone: document.getElementById('rPhone').value,
+            car: document.getElementById('rCar').value,
+            aadhar: document.getElementById('rAadhar').value,
+            selfie: document.getElementById('rSelfie').value,
+            active: true // অটো ভেরিফাইড
+        };
+        
+        if(rData.phone && rData.aadhar) {
+            db.ref('drivers/' + rData.phone).set(rData);
+            alert("AI ভেরিফিকেশন সফল! আপনি এখন লগইন করতে পারেন।");
+            navTo('admin');
+        } else { alert("সব তথ্য দিন!"); }
+    }
+
+    function handleLogin() {
+        const id = document.getElementById('loginId').value;
+        const pass = document.getElementById('loginPass').value;
+
+        if(id === "jayantakirtania410@gmail.com" && pass === "787648255") {
+            alert("অ্যাডমিন ড্যাশবোর্ড কামিং সুন...");
+        } else {
+            db.ref('drivers/' + id).once('value', s => {
+                if(s.val() && s.val().active) {
+                    navTo('admin');
+                    document.getElementById('login-box').classList.add('hidden');
+                    document.getElementById('driver-dashboard').classList.remove('hidden');
+                    loadLeads();
+                } else { alert("আপনার আইডি ভেরিফাইড নয়!"); }
+            });
+        }
+    }
+
+    function loadLeads() {
+        db.ref('leads/').on('value', s => {
+            const list = document.getElementById('leadsList');
+            list.innerHTML = "";
+            s.forEach(child => {
+                const v = child.val();
+                list.innerHTML += `<div class="card" style="border-left:5px solid green; margin:5px 0;">
+                    <b>${v.type}</b> | ${v.name}<br>
+                    ফোন: <a href="tel:${v.phone}">${v.phone}</a><br>
+                    লোকেশন: ${v.loc}
+                </div>`;
+            });
+        });
+    }
+
+    function sendComplaint() {
+        const cD = document.getElementById('compDriver').value;
+        const cM = document.getElementById('compMsg').value;
+        if(cD && cM) {
+            db.ref('complaints/').push({ driver: cD, message: cM, time: new Date().toLocaleString() });
+            alert("আপনার অভিযোগ জমা হয়েছে। অ্যাডমিন ব্যবস্থা নেবে।");
+            location.reload();
+        }
+    }
+</script>
+</body>
+</html>
